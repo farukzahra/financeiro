@@ -7,7 +7,8 @@
       "date": "2026-11-26",
       "title": "Detalhe editável no preview da importação",
       "summary": "A coluna Detalhe da importação de extrato passa a ser um campo editável, já preenchido com o nome que veio do banco. O texto alterado é o que fica salvo na transação e a chave de agrupamento é recalculada a partir dele. Linhas duplicadas continuam com o campo bloqueado.",
-      "type": "feat"
+      "type": "feat",
+      "commit": "35ee847"
     },
     {
       "version": "0.28.2",
