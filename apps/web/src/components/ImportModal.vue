@@ -37,7 +37,7 @@ const previewHeaders = [
   { title: "", key: "select", sortable: false, width: 48 },
   { title: "Data", key: "data", width: 100 },
   { title: "Tipo", key: "tipo", width: 170 },
-  { title: "Detalhe", key: "detalhe" },
+  { title: "Detalhe", key: "detalhe", width: 340 },
   { title: "Categoria", key: "categoriaSugerida", width: 220, sortable: false },
   { title: "Valor", key: "valor", width: 130 },
   { title: "Origem", key: "regraAplicada", width: 110 },
@@ -301,6 +301,18 @@ function toggleAll() {
               </div>
             </template>
             <template #item.data="{ item }">{{ fmtDateBR(item.data) }}</template>
+            <template #item.detalhe="{ item }">
+              <v-text-field
+                v-model="item.detalhe"
+                class="detalhe-input"
+                density="compact"
+                hide-details
+                variant="outlined"
+                :disabled="item.jaExistente"
+                title="Edite o detalhe que será salvo nesta importação"
+                aria-label="Detalhe da transação"
+              />
+            </template>
             <template #item.categoriaSugerida="{ item }">
               <v-autocomplete
                 v-model="item.categoriaSugerida"
@@ -408,5 +420,9 @@ function toggleAll() {
 .preview-table :deep(th:first-child .select-cell),
 .preview-table :deep(td:first-child .select-cell) {
   margin: 0 auto;
+}
+
+.detalhe-input :deep(input) {
+  font-size: 0.85rem;
 }
 </style>

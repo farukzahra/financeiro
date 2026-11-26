@@ -782,7 +782,7 @@ export async function installMockApi(
           descricaoRaw: it.descricaoRaw,
           tipo: it.tipo,
           detalhe: it.detalhe,
-          chaveNormalizada: it.chaveNormalizada,
+          chaveNormalizada: it.detalhe.toLowerCase(),
           categoriaId,
           categoryRuleId: it.categoryRuleId,
           regraAplicada: it.regraAplicada,

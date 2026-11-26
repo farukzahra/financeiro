@@ -6,6 +6,7 @@ import { extractFileMetadata, parseCsv } from "../services/parser.js";
 import { categorizeAll, type CategoryRuleLite } from "../services/categorizer.js";
 import { indexCategories } from "../services/category-lookup.js";
 import { expandUploadsToCsv } from "../services/import-files.js";
+import { chaveAgrupamento } from "../services/normalize.js";
 import { ConfirmRequestSchema, type PreviewBatchResponse } from "@financeiro/shared";
 import { requireUser } from "../auth.js";
 import { syncVirtualBalanceToSystem } from "../services/virtual-balance.js";
@@ -163,7 +164,7 @@ export async function registerImportsRoutes(app: FastifyInstance) {
             descricaoRaw: it.descricaoRaw,
             tipo: it.tipo,
             detalhe: it.detalhe,
-            chaveNormalizada: it.chaveNormalizada,
+            chaveNormalizada: chaveAgrupamento(it.tipo, it.detalhe),
             categoriaId,
             categoryRuleId: it.categoryRuleId,
             regraAplicada: it.regraAplicada,

@@ -30,7 +30,7 @@ test.describe("Importar extrato CSV", () => {
     );
     await page.locator('input[type="file"]').setInputFiles(csvPath);
 
-    await expect(page.getByText("PADARIA TESTE")).toBeVisible({ timeout: 10000 });
+    await expect(page.getByLabel("Detalhe da transação").first()).toHaveValue("PADARIA TESTE");
     await expect(page.getByText("Novas: 1")).toBeVisible();
 
     await page.locator(".v-data-table thead .v-checkbox-btn").click();
@@ -84,9 +84,54 @@ test.describe("Importar extrato CSV", () => {
     await page.locator('input[type="file"]').setInputFiles([csvPath, csvPath]);
 
     await expect(page.getByText("Arquivos:")).toBeVisible();
-    await expect(page.getByText("PADARIA TESTE")).toBeVisible();
-    await expect(page.getByText("SUPERMERCADO E2E")).toBeVisible();
+    const detalhes = page.getByLabel("Detalhe da transação");
+    await expect(detalhes.nth(0)).toHaveValue("PADARIA TESTE");
+    await expect(detalhes.nth(1)).toHaveValue("SUPERMERCADO E2E");
     await expect(page.getByText("Novas: 2")).toBeVisible();
+  });
+
+  test("detalhe editado no preview é enviado e salvo com o novo nome", async ({ page }) => {
+    const state = createMockApiState();
+    let confirmPayload: {
+      itens: { identificador: string; detalhe: string; chaveNormalizada: string }[];
+    } | null = null;
+
+    await mockAuthenticatedApp(page, state);
+    await page.route("**/api/imports/confirm", async (route) => {
+      confirmPayload = route.request().postDataJSON() as typeof confirmPayload;
+      await route.fallback();
+    });
+
+    await page.goto("/");
+    await page.getByRole("button", { name: "Importar CSV" }).click();
+    const csvPath = path.resolve(
+      process.cwd(),
+      "../../exemplo_input/NU_941505780_01JUN2026_07JUN2026.csv",
+    );
+    await page.locator('input[type="file"]').setInputFiles(csvPath);
+
+    const detalheInput = page.getByLabel("Detalhe da transação").first();
+    await expect(detalheInput).toHaveValue("PADARIA TESTE");
+    await detalheInput.fill("PADARIA NOVA");
+
+    await page.locator(".v-data-table thead .v-checkbox-btn").click();
+    await page.getByRole("button", { name: /Confirmar \(1\)/ }).click();
+
+    await expect.poll(() => confirmPayload?.itens[0]?.detalhe).toBe("PADARIA NOVA");
+    await expect
+      .poll(
+        () =>
+          state.transactions.find((t) => t.identificador === mockPreviewItem.identificador)
+            ?.detalhe,
+      )
+      .toBe("PADARIA NOVA");
+    await expect
+      .poll(
+        () =>
+          state.transactions.find((t) => t.identificador === mockPreviewItem.identificador)
+            ?.chaveNormalizada,
+      )
+      .toBe("padaria nova");
   });
 
   test("ícone de duplicata alinha com checkbox na coluna de seleção", async ({ page }) => {
