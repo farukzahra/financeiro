@@ -7,7 +7,8 @@
       "date": "2026-12-10",
       "title": "Categorias mais precisas para compras do cartão",
       "summary": "A inferência reconhece estabelecimentos do cartão antes das heurísticas genéricas: Shopee, Mercado Livre, PlayStation e Steam vão para Compras; OpenAI, Google One, YouTube, Duolingo, NuCel, Contabilizei e Meli+ vão para a nova categoria Assinaturas. O IOF herda a categoria da compra original. Um patch reclassifica lançamentos já importados sem mexer nos que foram ajustados manualmente.",
-      "type": "fix"
+      "type": "fix",
+      "commit": "7be391c"
     },
     {
       "version": "0.30.0",
