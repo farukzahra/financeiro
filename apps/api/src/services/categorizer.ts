@@ -103,6 +103,85 @@ function categorizarHeuristica(chave: string): string | null {
   return null;
 }
 
+/**
+ * Pistas por estabelecimento, checadas antes das heuristicas genericas.
+ * A ordem importa: assinaturas primeiro para "AMAZON PRIME" vencer "AMAZON",
+ * e "MELIMAIS" vencer o heuristico generico "MP *".
+ */
+const MERCHANT_HINTS: Array<[string, string[]]> = [
+  [
+    "ASSINATURAS",
+    [
+      "OPENAI",
+      "CHATGPT",
+      "ANTHROPIC",
+      "CLAUDE",
+      "OLLAMA",
+      "YOUTUBE",
+      "GOOGLE*ONE",
+      "GOOGLE ONE",
+      "GOOGLE STORAGE",
+      "DUOLINGO",
+      "NETFLIX",
+      "SPOTIFY",
+      "DISNEY",
+      "PRIME VIDEO",
+      "AMAZON PRIME",
+      "APPLE.COM",
+      "ICLOUD",
+      "PLANO NUCEL",
+      "NUCEL",
+      "MELIMAIS",
+      "MELI+",
+      "CONTABILIZEI",
+      "DIRECT WIFI",
+    ],
+  ],
+  [
+    "COMPRAS",
+    [
+      "SHOPEE",
+      "MERCADO LIVRE",
+      "MERCADOLIVRE",
+      "PLAYSTATION",
+      "XBOX",
+      "NINTENDO",
+      "STEAM",
+      "EPIC GAMES",
+      "ALIEXPRESS",
+      "AMAZON",
+      "AMERICANAS",
+      "MAGALU",
+      "GOOGLE PLAY",
+    ],
+  ],
+  ["TRANSPORTE", ["UBER", "99APP", "CABIFY"]],
+  ["ALIMENTAÇÃO", ["IFOOD", "RAPPI", "UBER EATS"]],
+];
+
+function categorizarPistaDireta(chave: string): string | null {
+  const alvo = chave.toUpperCase();
+  for (const [cat, keywords] of MERCHANT_HINTS) {
+    for (const kw of keywords) {
+      if (alvo.includes(kw)) return cat;
+    }
+  }
+  return null;
+}
+
+/**
+ * IOF de compra internacional herda a categoria da compra original:
+ * IOF de "Ollama" -> assinatura; IOF de "Steam" -> compras.
+ */
+function categorizarPistas(chave: string): string | null {
+  if (chave.toUpperCase().startsWith("IOF")) {
+    const quoted = /"([^"]+)"/.exec(chave);
+    const alvo = quoted ? quoted[1] : chave.replace(/^IOF\s*(DE\s*)?/i, "").trim();
+    if (alvo) return categorizarPistaDireta(alvo) ?? "COMPRAS";
+  }
+  return categorizarPistaDireta(chave);
+}
+
 export function categorizeOne(
   row: ParsedRow,
   rules: CategoryRuleLite[],
@@ -120,6 +199,12 @@ export function categorizeOne(
     } else if (row.chaveNormalizada.includes(r.padrao)) {
       return { categoria: r.categoriaId, ruleId: r.id, regra: "dicionario" };
     }
+  }
+
+  const hint = categorizarPistas(row.chaveNormalizada);
+  const hintResolved = hint ? resolveCategoryCodeAlias(hint, existingCategoryIds) : null;
+  if (hintResolved) {
+    return { categoria: hintResolved, ruleId: null, regra: "heuristica" };
   }
 
   const auto = TIPOS_AUTOMATICOS[row.tipo];

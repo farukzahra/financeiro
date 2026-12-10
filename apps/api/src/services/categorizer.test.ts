@@ -77,3 +77,79 @@ describe("categorizeAll", () => {
     expect(items[0].regraAplicada).toBe("heuristica");
   });
 });
+
+describe("pistas de estabelecimento do cartão", () => {
+  const codes = new Set([
+    "OUTROS",
+    "ALIMENTAÇÃO",
+    "FARMACIA",
+    "COMPRAS",
+    "ASSINATURAS",
+    "TRANSPORTE",
+  ]);
+
+  function cat(chave: string, tipo = "Compra") {
+    return categorizeOne(
+      { ...baseRow, tipo, chaveNormalizada: chave },
+      [],
+      codes,
+    );
+  }
+
+  it("categoriza Shopee e Mercado Livre como compras, sem herdar mercado/farmácia", () => {
+    expect(cat("SHOPEE *AGFARMA")).toMatchObject({ categoria: "COMPRAS", regra: "heuristica" });
+    expect(cat("SHOPEE *SHPSTECNOLOGIA")).toMatchObject({ categoria: "COMPRAS" });
+    expect(cat("MERCADOLIVRE*MERCADOL")).toMatchObject({ categoria: "COMPRAS" });
+    expect(cat("MERCADO*MERCADOLIVRE")).toMatchObject({ categoria: "COMPRAS" });
+  });
+
+  it("categoriza jogos e Steam como compras", () => {
+    expect(cat("EBN *PLAYSTATION")).toMatchObject({ categoria: "COMPRAS" });
+    expect(cat("PAYPAL *STEAM GAMES")).toMatchObject({ categoria: "COMPRAS" });
+    expect(cat("GOOGLE PLAY")).toMatchObject({ categoria: "COMPRAS" });
+  });
+
+  it("categoriza serviços recorrentes como assinaturas", () => {
+    expect(cat("OPENAI* CHATGPT SUBSCR")).toMatchObject({ categoria: "ASSINATURAS" });
+    expect(cat("OLLAMA")).toMatchObject({ categoria: "ASSINATURAS" });
+    expect(cat("GOOGLE GOOGLE*ONE 14M")).toMatchObject({ categoria: "ASSINATURAS" });
+    expect(cat("GOOGLE YOUTUBEPREMIUM")).toMatchObject({ categoria: "ASSINATURAS" });
+    expect(cat("GOOGLE DUOLINGO LEARN")).toMatchObject({ categoria: "ASSINATURAS" });
+    expect(cat("PLANO NUCEL")).toMatchObject({ categoria: "ASSINATURAS" });
+    expect(cat("MP *MELIMAIS")).toMatchObject({ categoria: "ASSINATURAS" });
+    expect(cat("CONTABILIZEI TECNOLOGI")).toMatchObject({ categoria: "ASSINATURAS" });
+  });
+
+  it("IOF herda a categoria da compra original", () => {
+    expect(cat('IOF DE "OLLAMA"')).toMatchObject({ categoria: "ASSINATURAS" });
+    expect(cat('IOF DE "PAYPAL *STEAM GAMES"')).toMatchObject({ categoria: "COMPRAS" });
+    expect(cat('IOF DE "SHOPEE *X"')).toMatchObject({ categoria: "COMPRAS" });
+    expect(cat("IOF DE COMPRA INTERNACIONAL")).toMatchObject({ categoria: "COMPRAS" });
+  });
+
+  it("mantém a heurística de mercado quando não há pista específica", () => {
+    expect(cat("SUPERMERCADO CRUZ")).toMatchObject({ categoria: "ALIMENTAÇÃO" });
+    expect(cat("PADARIA TESTE")).toMatchObject({ categoria: "ALIMENTAÇÃO" });
+  });
+
+  it("regra do usuário continua vencendo as pistas", () => {
+    const result = categorizeOne(
+      { ...baseRow, chaveNormalizada: "SHOPEE *AGFARMA" },
+      [
+        {
+          id: "rule-shopee",
+          categoriaId: "ALIMENTAÇÃO",
+          tipoPadrao: "substring",
+          padrao: "SHOPEE",
+          prioridade: 10,
+        },
+      ],
+      codes,
+    );
+    expect(result).toEqual({
+      categoria: "ALIMENTAÇÃO",
+      ruleId: "rule-shopee",
+      regra: "dicionario",
+    });
+  });
+});

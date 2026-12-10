@@ -192,6 +192,7 @@ e o Postgres externo na porta `5432`.
 - `pnpm db:seed`: cadastra categorias iniciais.
 - `pnpm db:seed:demo`: gera transações de demonstração para o ano atual (até o mês corrente) no usuário informado (`--email`, padrão `farukz@gmail.com`).
 - `pnpm db:patch:spending-limit`: preenche `monthlySpendingLimit` (padrão R$ 15.000,00) nos usuários que ainda não têm o campo.
+- `pnpm --filter @financeiro/api db:patch:card-categories`: reclassifica lançamentos de cartão por heurística/fallback com as pistas atuais, preservando linhas manuais e garantindo a categoria `ASSINATURAS`.
 - `.\scripts\windows\categorizar.bat <arquivo.csv>`: fluxo Python legado para categorizar CSV.
 
 ## Modelo de dominio
@@ -229,9 +230,13 @@ Decisoes importantes:
 A cascata em `apps/api/src/services/categorizer.ts` e:
 
 1. Regras ativas de `category_rule`, ordenadas por menor `prioridade`.
-2. Tipos automaticos em `TIPOS_AUTOMATICOS` (`normalize.ts`), como Pix.
-3. Heuristicas embutidas em `HEURISTICS`.
-4. Fallback para `OUTROS`.
+2. Pistas por estabelecimento (`MERCHANT_HINTS`) antes das heuristicas genericas:
+   Shopee/Mercado Livre/Steam/PlayStation -> compras; OpenAI/Google One/YouTube/
+   Duolingo/NuCel/Contabilizei -> assinaturas. IOF de compra internacional herda
+   a categoria da compra citada entre aspas.
+3. Tipos automaticos em `TIPOS_AUTOMATICOS` (`normalize.ts`), como Pix.
+4. Heuristicas embutidas em `HEURISTICS`.
+5. Fallback para `OUTROS`.
 
 A chave de agrupamento vem de `chaveAgrupamento(tipo, detalhe)`. Para Pix e
 transferencias, a chave tende a ser o nome extraido do detalhe; para outros

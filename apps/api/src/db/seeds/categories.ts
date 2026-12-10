@@ -8,6 +8,7 @@ export const SEED_CATEGORIES = [
   { code: "AGRO", descricao: "Agropecuária" },
   { code: "VIAGEM", descricao: "Viagem / hospedagem" },
   { code: "ACADEMIA", descricao: "Academia / esporte" },
+  { code: "ASSINATURAS", descricao: "Assinaturas e recorrências" },
   { code: "PIX", descricao: "Transferências Pix / TED" },
   { code: "APLICACAO RDB", descricao: "Aplicação em RDB" },
   { code: "RESGATE RDB", descricao: "Resgate de RDB" },

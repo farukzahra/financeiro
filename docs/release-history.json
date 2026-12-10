@@ -1,7 +1,14 @@
 {
-  "currentVersion": "0.30.0",
-  "updatedAt": "2026-12-10T12:00:00.000Z",
+  "currentVersion": "0.30.1",
+  "updatedAt": "2026-12-10T19:00:00.000Z",
   "entries": [
+    {
+      "version": "0.30.1",
+      "date": "2026-12-10",
+      "title": "Categorias mais precisas para compras do cartão",
+      "summary": "A inferência reconhece estabelecimentos do cartão antes das heurísticas genéricas: Shopee, Mercado Livre, PlayStation e Steam vão para Compras; OpenAI, Google One, YouTube, Duolingo, NuCel, Contabilizei e Meli+ vão para a nova categoria Assinaturas. O IOF herda a categoria da compra original. Um patch reclassifica lançamentos já importados sem mexer nos que foram ajustados manualmente.",
+      "type": "fix"
+    },
     {
       "version": "0.30.0",
       "date": "2026-12-10",
