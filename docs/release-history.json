@@ -1,7 +1,14 @@
 {
-  "currentVersion": "0.29.0",
-  "updatedAt": "2026-11-26T12:00:00.000Z",
+  "currentVersion": "0.30.0",
+  "updatedAt": "2026-12-10T12:00:00.000Z",
   "entries": [
+    {
+      "version": "0.30.0",
+      "date": "2026-12-10",
+      "title": "Aba Cartão de Crédito com importação da fatura",
+      "summary": "Nova aba Cartão no mesmo estilo das transações: fatura atual, compras, pagamentos, filtros por período, categoria e busca. A fatura do Nubank (date, title, amount) pode ser importada com preview, edição do estabelecimento e categoria por linha, e o lançamento manual também funciona. Compras entram negativas e pagamentos/estornos positivos, com deduplicação por hash da linha.",
+      "type": "feat"
+    },
     {
       "version": "0.29.0",
       "date": "2026-11-26",

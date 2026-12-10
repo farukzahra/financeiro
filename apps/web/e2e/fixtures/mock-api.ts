@@ -57,6 +57,77 @@ export const mockPreviewMetadata = {
   jaImportadoEm: null as string | null,
 };
 
+export type MockCreditCardTransaction = {
+  id: string;
+  cardId: string;
+  importId: string | null;
+  data: string;
+  valor: string;
+  titulo: string;
+  detalhe: string;
+  parcela: string | null;
+  tipo: string;
+  chaveNormalizada: string;
+  categoriaId: string;
+  categoryRuleId: string | null;
+  regraAplicada: string;
+  importadoEm: string;
+  observacao: string | null;
+};
+
+export const mockCreditCard = {
+  id: "00000000-0000-4000-8000-0000000000c1",
+  nome: "Nubank",
+  fechamentoDia: null,
+  vencimentoDia: null,
+  limite: null,
+  ativo: true,
+};
+
+export const mockCreditCardTransaction: MockCreditCardTransaction = {
+  id: "00000000-0000-4000-8000-0000000000c2",
+  cardId: mockCreditCard.id,
+  importId: "imp-cc-1",
+  data: "2026-12-09",
+  valor: "-39.90",
+  titulo: "Shopee *Agfarma",
+  detalhe: "Shopee *Agfarma",
+  parcela: null,
+  tipo: "Compra",
+  chaveNormalizada: "SHOPEE *AGFARMA",
+  categoriaId: CAT_OUTROS,
+  categoryRuleId: null,
+  regraAplicada: "heuristica",
+  importadoEm: "2026-12-09T10:00:00.000Z",
+  observacao: null,
+};
+
+export const mockCreditCardPreviewItem = {
+  chave: "cc-preview-001",
+  data: "2026-12-09",
+  valor: "-25.99",
+  titulo: "Shopee *Shpstecnologia",
+  detalhe: "Shopee *Shpstecnologia",
+  parcela: null,
+  tipo: "Compra",
+  chaveNormalizada: "SHOPEE *SHPSTECNOLOGIA",
+  categoriaSugerida: "OUTROS",
+  categoryRuleId: null,
+  regraAplicada: "fallback",
+  jaExistente: false,
+  sourceHashSha256: "mock-cc-hash",
+};
+
+export const mockCreditCardPreviewMetadata = {
+  nomeArquivo: "Nubank_2026-12-17.csv",
+  hashSha256: "mock-cc-hash",
+  cartao: "Nubank",
+  periodoInicio: "2026-12-01",
+  periodoFim: "2026-12-09",
+  totalLinhas: 1,
+  jaImportadoEm: null as string | null,
+};
+
 type MockCategory = {
   id: string;
   code: string;
@@ -99,6 +170,7 @@ export type MockApiState = {
   budget: MockBudgetItem[];
   subscriptions: MockSubscription[];
   transactions: (typeof mockTransaction)[];
+  creditCardTransactions: MockCreditCardTransaction[];
 };
 
 export function createMockApiState(): MockApiState {
@@ -117,6 +189,7 @@ export function createMockApiState(): MockApiState {
     budget: [],
     subscriptions: [],
     transactions: [structuredClone(mockTransaction)],
+    creditCardTransactions: [structuredClone(mockCreditCardTransaction)],
   };
 }
 
@@ -639,6 +712,184 @@ export async function installMockApi(
       }
       Object.assign(row, body, { categoriaId: row.categoriaId });
       return route.fulfill({ json: row });
+    }
+
+    if (method === "GET" && path === "/credit-card/transactions") {
+      const from = url.searchParams.get("from");
+      const to = url.searchParams.get("to");
+      const q = url.searchParams.get("q")?.trim().toLowerCase() ?? "";
+      const cats = url.searchParams.getAll("category");
+      const filtered = state.creditCardTransactions.filter((row) => {
+        if (from && row.data < from) return false;
+        if (to && row.data > to) return false;
+        if (q && !`${row.titulo} ${row.detalhe}`.toLowerCase().includes(q)) return false;
+        if (cats.length) {
+          const resolved = cats
+            .map((c) => resolveCategoryId(state, c))
+            .filter((id): id is string => Boolean(id));
+          if (resolved.length && !resolved.includes(row.categoriaId)) return false;
+        }
+        return true;
+      });
+      const compras = filtered
+        .filter((r) => Number(r.valor) < 0)
+        .reduce((acc, r) => acc + Math.abs(Number(r.valor)), 0);
+      const pagamentos = filtered
+        .filter((r) => Number(r.valor) > 0)
+        .reduce((acc, r) => acc + Number(r.valor), 0);
+      const saldo = state.creditCardTransactions.reduce(
+        (acc, r) => acc + Number(r.valor),
+        0,
+      );
+      const ultimaData = state.creditCardTransactions.reduce<string | null>(
+        (max, row) => (!max || row.data > max ? row.data : max),
+        null,
+      );
+      return route.fulfill({
+        json: {
+          cartao: mockCreditCard,
+          itens: filtered,
+          resumo: {
+            faturaAtual: (-saldo).toFixed(2),
+            totalCompras: compras.toFixed(2),
+            totalPagamentos: pagamentos.toFixed(2),
+            qtd: filtered.length,
+            ultimaData,
+          },
+        },
+      });
+    }
+
+    if (method === "POST" && path === "/credit-card/imports/preview") {
+      return route.fulfill({
+        json: {
+          sources: [structuredClone(mockCreditCardPreviewMetadata)],
+          itens: [structuredClone(mockCreditCardPreviewItem)],
+        },
+      });
+    }
+
+    if (method === "POST" && path === "/credit-card/imports/confirm") {
+      const body = route.request().postDataJSON() as {
+        metadata: typeof mockCreditCardPreviewMetadata;
+        itens: Array<{
+          chave: string;
+          data: string;
+          valor: string;
+          titulo: string;
+          detalhe: string;
+          parcela: string | null;
+          tipo: string;
+          categoriaId: string;
+          categoryRuleId: string | null;
+          regraAplicada: string;
+        }>;
+      };
+      let inseridas = 0;
+      for (const it of body.itens) {
+        const categoriaId = resolveCategoryId(state, it.categoriaId);
+        if (!categoriaId) {
+          return route.fulfill({
+            status: 400,
+            json: { error: `Categoria invalida: ${it.categoriaId}` },
+          });
+        }
+        if (state.creditCardTransactions.some((t) => t.chave === it.chave)) continue;
+        state.creditCardTransactions.push({
+          id: uuid(),
+          cardId: mockCreditCard.id,
+          importId: "imp-cc-import",
+          data: it.data,
+          valor: it.valor,
+          titulo: it.titulo,
+          detalhe: it.detalhe,
+          parcela: it.parcela,
+          tipo: it.tipo,
+          chaveNormalizada: it.detalhe.toLowerCase(),
+          categoriaId,
+          categoryRuleId: it.categoryRuleId,
+          regraAplicada: it.regraAplicada,
+          importadoEm: new Date().toISOString(),
+          observacao: null,
+        });
+        inseridas++;
+      }
+      return route.fulfill({
+        json: {
+          importId: uuid(),
+          totalLinhas: body.metadata.totalLinhas,
+          totalNovas: body.itens.length,
+          totalDuplicadas: 0,
+          totalImportadas: inseridas,
+        },
+      });
+    }
+
+    if (method === "POST" && path === "/credit-card/transactions") {
+      const body = route.request().postDataJSON() as {
+        data: string;
+        valor: string;
+        detalhe: string;
+        tipo?: string;
+        parcela?: string | null;
+        categoriaId: string;
+        observacao?: string | null;
+      };
+      const categoriaId = resolveCategoryId(state, body.categoriaId);
+      if (!categoriaId) {
+        return route.fulfill({ status: 400, json: { error: "Categoria invalida" } });
+      }
+      const row = {
+        id: uuid(),
+        cardId: mockCreditCard.id,
+        importId: "imp-cc-manual",
+        data: body.data,
+        valor: body.valor,
+        titulo: body.detalhe,
+        detalhe: body.detalhe,
+        parcela: body.parcela ?? null,
+        tipo: body.tipo ?? "Compra",
+        chaveNormalizada: body.detalhe.toLowerCase(),
+        categoriaId,
+        categoryRuleId: null,
+        regraAplicada: "manual",
+        importadoEm: new Date().toISOString(),
+        observacao: body.observacao ?? null,
+      };
+      state.creditCardTransactions.push(row);
+      return route.fulfill({ json: row });
+    }
+
+    const ccTxMatch = path.match(/^\/credit-card\/transactions\/([^/]+)$/);
+    if (method === "PATCH" && ccTxMatch) {
+      const body = route.request().postDataJSON() as Record<string, unknown>;
+      const row = state.creditCardTransactions.find((t) => t.id === ccTxMatch[1]);
+      if (!row) return route.fulfill({ status: 404, json: { error: "Nao encontrada" } });
+      if (typeof body.categoriaId === "string") {
+        const categoriaId = resolveCategoryId(state, body.categoriaId);
+        if (!categoriaId) {
+          return route.fulfill({ status: 400, json: { error: "Categoria invalida" } });
+        }
+        row.categoriaId = categoriaId;
+        row.categoryRuleId = null;
+        row.regraAplicada = "manual";
+      }
+      Object.assign(row, body, { categoriaId: row.categoriaId });
+      if (typeof body.detalhe === "string") {
+        row.chaveNormalizada = body.detalhe.toLowerCase();
+      }
+      return route.fulfill({ json: row });
+    }
+
+    if (method === "DELETE" && ccTxMatch) {
+      const before = state.creditCardTransactions.length;
+      state.creditCardTransactions = state.creditCardTransactions.filter(
+        (t) => t.id !== ccTxMatch[1],
+      );
+      if (state.creditCardTransactions.length === before) {
+        return route.fulfill({ status: 404, json: { error: "Nao encontrada" } });
+      }
+      return route.fulfill({ json: { ok: true } });
     }
 
     if (method === "GET" && path === "/budget") {

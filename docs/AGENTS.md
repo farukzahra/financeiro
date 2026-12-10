@@ -200,8 +200,14 @@ Tabelas principais:
 
 - `category`: categorias canonicas (`ALIMENTACAO`, `PIX`, `OUTROS`, etc.).
 - `category_rule`: regras do usuario por substring ou regex, com prioridade.
-- `import`: uma importacao confirmada de arquivo CSV.
+- `import`: uma importacao confirmada de arquivo CSV (`kind` = `account` ou
+  `credit_card`).
 - `transaction`: linha persistida do extrato, com PK `identificador`.
+- `credit_card`: cartao do usuario (nome, fechamento, vencimento, limite); a
+  primeira visita cria o cartao padrao "Nubank".
+- `credit_card_transaction`: lancamento da fatura do cartao, deduplicado por
+  `(user_id, card_id, chave)`; compras sao negativas e pagamentos/estornos
+  positivos.
 - `budget_item`: itens de orcamento previsto mensal (item com `origem = assinaturas`
   e espelho somente-leitura da soma de `subscription`).
 - `subscription`: assinaturas mensais por usuario; seed so para `farukz@gmail.com`.
@@ -209,9 +215,11 @@ Tabelas principais:
 Decisoes importantes:
 
 - `transaction.identificador` e a chave primaria e vem do Nubank.
+- A fatura do cartao (CSV `date,title,amount`) nao tem identificador do banco;
+  a chave estavel e o hash de data + titulo + valor + ocorrencia no arquivo.
 - Preview nao persiste nada; so `confirm` grava.
 - Importacoes duplicadas sao detectadas por `hashSha256`, mas a deduplicacao
-  real das transacoes acontece por PK com `onConflictDoNothing`.
+  real das transacoes acontece por PK/indice unico com `onConflictDoNothing`.
 - Valores monetarios trafegam como string decimal para preservar precisao.
 - Edicao manual de categoria limpa `categoryRuleId` e marca `regraAplicada`
   como `manual`.
@@ -258,6 +266,12 @@ Rotas registradas em `apps/api/src/index.ts`:
 - `POST /subscriptions`
 - `PATCH /subscriptions/:id`
 - `DELETE /subscriptions/:id`
+- `GET /credit-card/transactions`
+- `POST /credit-card/transactions`
+- `PATCH /credit-card/transactions/:id`
+- `DELETE /credit-card/transactions/:id`
+- `POST /credit-card/imports/preview`
+- `POST /credit-card/imports/confirm`
 
 Use os schemas de `packages/shared/src/index.ts` para validar contratos. Ao
 adicionar endpoints ou alterar payloads, atualize `packages/shared` e o cliente
@@ -290,11 +304,14 @@ A web usa Vue SFCs e Vuetify 3. O proxy do Vite envia `/api` para
 
 Pontos de orientacao:
 
-- `router.ts` tem rotas: `/`, `/dashboard`, `/configuracoes`, `/sobre`.
+- `router.ts` tem rotas: `/`, `/dashboard`, `/cartao`, `/configuracoes`, `/sobre`.
 - `TransactionsView.vue` concentra a experiencia principal.
+- `CreditCardView.vue` e a aba do cartao de credito: fatura, filtros e edicao inline.
 - `DashboardView.vue` mostra entradas/saidas do ano, mes a mes, com detalhe de categorias.
-- `ImportModal.vue` cuida do upload/preview/confirmacao.
-- `ManualTransactionModal.vue` cria lancamentos manuais.
+- `ImportModal.vue` cuida do upload/preview/confirmacao do extrato.
+- `CreditCardImportModal.vue` faz o mesmo para a fatura do cartao.
+- `ManualTransactionModal.vue` cria lancamentos manuais do extrato.
+- `CreditCardTransactionModal.vue` cria lancamentos manuais da fatura.
 - `SettingsView.vue` gerencia categorias, regras e orcamento.
 - `AboutView.vue` mostra a versao do build e o historico a partir de
   `docs/release-history.json` (skill `semantic-version`).

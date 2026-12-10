@@ -288,6 +288,139 @@ export const SubscriptionUpdateSchema = SubscriptionCreateSchema.partial();
 export type SubscriptionUpdate = z.infer<typeof SubscriptionUpdateSchema>;
 
 // ---------------------------------------------------------------------------
+// Cartao de credito
+// ---------------------------------------------------------------------------
+
+export const CreditCardSchema = z.object({
+  id: z.string().uuid(),
+  nome: z.string().min(1),
+  fechamentoDia: z.number().int().nullable(),
+  vencimentoDia: z.number().int().nullable(),
+  limite: z.string().nullable(),
+  ativo: z.boolean(),
+});
+export type CreditCard = z.infer<typeof CreditCardSchema>;
+
+const CreditCardRegraAplicadaSchema = z.enum([
+  "dicionario",
+  "tipo_automatico",
+  "heuristica",
+  "fallback",
+  "manual",
+]);
+
+export const CreditCardImportMetadataSchema = z.object({
+  nomeArquivo: z.string(),
+  hashSha256: z.string(),
+  cartao: z.string(),
+  periodoInicio: z.string(),
+  periodoFim: z.string(),
+  totalLinhas: z.number().int(),
+  jaImportadoEm: z.string().nullable(),
+});
+export type CreditCardImportMetadata = z.infer<typeof CreditCardImportMetadataSchema>;
+
+export const CreditCardPreviewItemSchema = z.object({
+  chave: z.string(),
+  data: z.string(),
+  valor: z.string(),
+  titulo: z.string(),
+  detalhe: z.string(),
+  parcela: z.string().nullable(),
+  tipo: z.string(),
+  chaveNormalizada: z.string(),
+  categoriaSugerida: z.string(),
+  categoryRuleId: z.string().uuid().nullable(),
+  regraAplicada: CreditCardRegraAplicadaSchema,
+  jaExistente: z.boolean(),
+  sourceHashSha256: z.string(),
+});
+export type CreditCardPreviewItem = z.infer<typeof CreditCardPreviewItemSchema>;
+
+export const CreditCardPreviewResponseSchema = z.object({
+  sources: z.array(CreditCardImportMetadataSchema),
+  itens: z.array(CreditCardPreviewItemSchema),
+});
+export type CreditCardPreviewResponse = z.infer<typeof CreditCardPreviewResponseSchema>;
+
+export const CreditCardConfirmItemSchema = z.object({
+  chave: z.string(),
+  data: z.string(),
+  valor: z.string(),
+  titulo: z.string(),
+  detalhe: z.string(),
+  parcela: z.string().nullable(),
+  tipo: z.string(),
+  chaveNormalizada: z.string(),
+  categoriaId: z.string().uuid(),
+  categoryRuleId: z.string().uuid().nullable(),
+  regraAplicada: z.string(),
+});
+export type CreditCardConfirmItem = z.infer<typeof CreditCardConfirmItemSchema>;
+
+export const CreditCardConfirmRequestSchema = z.object({
+  metadata: CreditCardImportMetadataSchema,
+  itens: z.array(CreditCardConfirmItemSchema),
+});
+export type CreditCardConfirmRequest = z.infer<typeof CreditCardConfirmRequestSchema>;
+
+export const CreditCardConfirmResponseSchema = z.object({
+  importId: z.string().uuid(),
+  totalLinhas: z.number().int(),
+  totalNovas: z.number().int(),
+  totalDuplicadas: z.number().int(),
+  totalImportadas: z.number().int(),
+});
+export type CreditCardConfirmResponse = z.infer<typeof CreditCardConfirmResponseSchema>;
+
+export const CreditCardTransactionSchema = z.object({
+  id: z.string().uuid(),
+  cardId: z.string().uuid(),
+  importId: z.string().uuid().nullable(),
+  data: z.string(),
+  valor: z.string(),
+  titulo: z.string(),
+  detalhe: z.string(),
+  parcela: z.string().nullable(),
+  tipo: z.string(),
+  chaveNormalizada: z.string(),
+  categoriaId: z.string().uuid(),
+  categoryRuleId: z.string().uuid().nullable(),
+  regraAplicada: z.string(),
+  importadoEm: z.string(),
+  observacao: z.string().nullable(),
+});
+export type CreditCardTransaction = z.infer<typeof CreditCardTransactionSchema>;
+
+export const CreditCardTransactionCreateSchema = z.object({
+  data: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  valor: z.string().regex(/^-?\d+(\.\d{1,2})?$/),
+  detalhe: z.string().min(1),
+  tipo: z.string().min(1).optional().default("Compra"),
+  parcela: z.string().nullable().optional(),
+  categoriaId: z.string().uuid(),
+  observacao: z.string().nullable().optional(),
+});
+export type CreditCardTransactionCreate = z.infer<typeof CreditCardTransactionCreateSchema>;
+
+export const CreditCardTransactionUpdateSchema = z.object({
+  data: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional(),
+  valor: z
+    .string()
+    .regex(/^-?\d+(\.\d{1,2})?$/)
+    .optional(),
+  detalhe: z.string().min(1).optional(),
+  tipo: z.string().min(1).optional(),
+  parcela: z.string().nullable().optional(),
+  categoriaId: z.string().uuid().optional(),
+  observacao: z.string().nullable().optional(),
+});
+export type CreditCardTransactionUpdate = z.infer<typeof CreditCardTransactionUpdateSchema>;
+
+// ---------------------------------------------------------------------------
 // Preferencias do usuario
 // ---------------------------------------------------------------------------
 

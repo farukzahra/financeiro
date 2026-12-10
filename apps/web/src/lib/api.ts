@@ -178,6 +178,185 @@ export async function confirmImport(payload: {
   };
 }
 
+// ---------------------------------------------------------------------------
+// Cartao de credito
+// ---------------------------------------------------------------------------
+
+export type CreditCard = {
+  id: string;
+  nome: string;
+  fechamentoDia: number | null;
+  vencimentoDia: number | null;
+  limite: string | null;
+  ativo: boolean;
+};
+
+export type CreditCardImportMetadata = {
+  nomeArquivo: string;
+  hashSha256: string;
+  cartao: string;
+  periodoInicio: string;
+  periodoFim: string;
+  totalLinhas: number;
+  jaImportadoEm: string | null;
+};
+
+export type CreditCardPreviewItem = {
+  chave: string;
+  data: string;
+  valor: string;
+  titulo: string;
+  detalhe: string;
+  parcela: string | null;
+  tipo: string;
+  chaveNormalizada: string;
+  categoriaSugerida: string;
+  categoryRuleId: string | null;
+  regraAplicada: string;
+  jaExistente: boolean;
+  sourceHashSha256: string;
+};
+
+export type CreditCardPreviewResponse = {
+  sources: CreditCardImportMetadata[];
+  itens: CreditCardPreviewItem[];
+};
+
+export type CreditCardTransaction = {
+  id: string;
+  cardId: string;
+  importId: string | null;
+  data: string;
+  valor: string;
+  titulo: string;
+  detalhe: string;
+  parcela: string | null;
+  tipo: string;
+  chaveNormalizada: string;
+  categoriaId: string;
+  categoryRuleId: string | null;
+  regraAplicada: string;
+  importadoEm: string;
+  observacao: string | null;
+};
+
+export type CreditCardTransactionsResponse = {
+  cartao: CreditCard;
+  itens: CreditCardTransaction[];
+  resumo: {
+    faturaAtual: string;
+    totalCompras: string;
+    totalPagamentos: string;
+    qtd: number;
+    ultimaData: string | null;
+  };
+};
+
+export async function previewCreditCard(
+  files: File | File[],
+): Promise<CreditCardPreviewResponse> {
+  const list = Array.isArray(files) ? files : [files];
+  const form = new FormData();
+  for (const file of list) form.append("file", file);
+  const { data } = await api.post<CreditCardPreviewResponse>(
+    "/credit-card/imports/preview",
+    form,
+  );
+  return data;
+}
+
+export async function confirmCreditCardImport(payload: {
+  metadata: CreditCardImportMetadata;
+  itens: Array<{
+    chave: string;
+    data: string;
+    valor: string;
+    titulo: string;
+    detalhe: string;
+    parcela: string | null;
+    tipo: string;
+    chaveNormalizada: string;
+    categoriaId: string;
+    categoryRuleId: string | null;
+    regraAplicada: string;
+  }>;
+}): Promise<{
+  importId: string;
+  totalLinhas: number;
+  totalNovas: number;
+  totalDuplicadas: number;
+  totalImportadas: number;
+}> {
+  const { data } = await api.post("/credit-card/imports/confirm", payload);
+  return data;
+}
+
+export async function listCreditCardTransactions(params: {
+  from?: string;
+  to?: string;
+  category?: string[];
+  q?: string;
+}): Promise<CreditCardTransactionsResponse> {
+  const { data } = await api.get<CreditCardTransactionsResponse>(
+    "/credit-card/transactions",
+    {
+      params,
+      paramsSerializer: (rawParams) => {
+        const search = new URLSearchParams();
+        Object.entries(rawParams).forEach(([key, value]) => {
+          if (value === undefined || value === null || value === "") return;
+          if (Array.isArray(value)) {
+            value.forEach((item) => search.append(key, String(item)));
+          } else {
+            search.append(key, String(value));
+          }
+        });
+        return search.toString();
+      },
+    },
+  );
+  return data;
+}
+
+export async function createCreditCardTransaction(body: {
+  data: string;
+  valor: string;
+  detalhe: string;
+  tipo?: string;
+  parcela?: string | null;
+  categoriaId: string;
+  observacao?: string | null;
+}): Promise<CreditCardTransaction> {
+  const { data } = await api.post<CreditCardTransaction>(
+    "/credit-card/transactions",
+    body,
+  );
+  return data;
+}
+
+export async function patchCreditCardTransaction(
+  id: string,
+  body: Partial<{
+    categoriaId: string;
+    observacao: string | null;
+    detalhe: string;
+    data: string;
+    valor: string;
+    tipo: string;
+    parcela: string | null;
+  }>,
+): Promise<CreditCardTransaction> {
+  const { data } = await api.patch<CreditCardTransaction>(
+    `/credit-card/transactions/${id}`,
+    body,
+  );
+  return data;
+}
+
+export async function deleteCreditCardTransaction(id: string): Promise<void> {
+  await api.delete(`/credit-card/transactions/${id}`);
+}
+
 export async function listCategories(): Promise<Category[]> {
   const { data } = await api.get<Category[]>("/categories");
   return data;

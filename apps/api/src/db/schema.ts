@@ -75,6 +75,8 @@ export const imports = pgTable("import", {
   userId: uuid("user_id")
     .notNull()
     .references(() => users.id),
+  /** 'account' (extrato) ou 'credit_card' (fatura do cartão). */
+  kind: text("kind").notNull().default("account"),
   nomeArquivo: text("nome_arquivo").notNull(),
   hashSha256: text("hash_sha256").notNull(),
   conta: text("conta").notNull(),
@@ -116,6 +118,67 @@ export const transactions = pgTable(
     userDataIdx: index("idx_tx_user_data").on(t.userId, t.data),
     userCatDataIdx: index("idx_tx_user_cat_data").on(t.userId, t.categoriaId, t.data),
     userChaveIdx: index("idx_tx_user_chave").on(t.userId, t.chaveNormalizada),
+  }),
+);
+
+export const creditCards = pgTable(
+  "credit_card",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id),
+    nome: text("nome").notNull(),
+    fechamentoDia: integer("fechamento_dia"),
+    vencimentoDia: integer("vencimento_dia"),
+    limite: numeric("limite", { precision: 14, scale: 2 }),
+    ativo: boolean("ativo").notNull().default(true),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({
+    userNomeUnique: uniqueIndex("idx_credit_card_user_nome_unique").on(t.userId, t.nome),
+  }),
+);
+
+export const creditCardTransactions = pgTable(
+  "credit_card_transaction",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id),
+    cardId: uuid("card_id")
+      .notNull()
+      .references(() => creditCards.id),
+    importId: uuid("import_id").references(() => imports.id),
+    /** Hash estavel da linha (data+titulo+valor+ocorrencia) ou uuid para lançamento manual. */
+    chave: text("chave").notNull(),
+    data: date("data").notNull(),
+    /** Texto original da fatura, preservado para auditoria. */
+    titulo: text("titulo").notNull(),
+    /** Nome editavel do estabelecimento exibido na lista. */
+    detalhe: text("detalhe").notNull().default(""),
+    parcela: text("parcela"),
+    tipo: text("tipo").notNull().default("Compra"),
+    /** Compra negativa, pagamento/estorno positivo (mesma convenção do extrato). */
+    valor: numeric("valor", { precision: 14, scale: 2 }).notNull(),
+    chaveNormalizada: text("chave_normalizada").notNull(),
+    categoriaId: uuid("categoria_id")
+      .notNull()
+      .references(() => categories.id),
+    categoryRuleId: uuid("category_rule_id").references(() => categoryRules.id),
+    regraAplicada: text("regra_aplicada").notNull(),
+    importadoEm: timestamp("importado_em", { withTimezone: true }).notNull().defaultNow(),
+    observacao: text("observacao"),
+  },
+  (t) => ({
+    userCardChaveUnique: uniqueIndex("idx_cc_tx_user_card_chave_unique").on(
+      t.userId,
+      t.cardId,
+      t.chave,
+    ),
+    userDataIdx: index("idx_cc_tx_user_data").on(t.userId, t.data),
+    userCatIdx: index("idx_cc_tx_user_cat").on(t.userId, t.categoriaId),
   }),
 );
 

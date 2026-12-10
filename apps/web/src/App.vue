@@ -84,6 +84,10 @@ async function onLogout() {
           <v-icon icon="mdi-view-dashboard-outline" size="small" />
           <span>Dashboard</span>
         </RouterLink>
+        <RouterLink to="/cartao" class="app-nav-link" title="Cartão de crédito">
+          <v-icon icon="mdi-credit-card-outline" size="small" />
+          <span>Cartão</span>
+        </RouterLink>
         <RouterLink to="/configuracoes" class="app-nav-link" title="Configurações">
           <v-icon icon="mdi-cog" size="small" />
           <span>Configurações</span>

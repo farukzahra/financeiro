@@ -35,6 +35,9 @@ export const TIPOS_AUTOMATICOS: Record<string, string> = {
   "Transferência recebida pelo Pix": "PIX",
   "Transferência Recebida": "PIX",
   "Transferência enviada": "PIX",
+  // Fatura do cartão: pagamento/estorno abatem a fatura.
+  Pagamento: "FATURA GENERICA",
+  Estorno: "FATURA GENERICA",
 };
 
 export function chaveAgrupamento(tipo: string, detalhe: string): string {
