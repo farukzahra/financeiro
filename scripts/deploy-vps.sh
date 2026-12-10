@@ -90,9 +90,14 @@ fi
 
 sleep 4
 
-if ! curl -sf "http://127.0.0.1:${WEB_PORT}/api/health" >/dev/null; then
-  echo "Health check falhou em http://127.0.0.1:${WEB_PORT}/api/health" >&2
-  exit 1
-fi
+i=0
+until curl -sf "http://127.0.0.1:${WEB_PORT}/api/health" >/dev/null; do
+  i=$((i + 1))
+  if [ "$i" -ge 30 ]; then
+    echo "Health check falhou em http://127.0.0.1:${WEB_PORT}/api/health" >&2
+    exit 1
+  fi
+  sleep 2
+done
 
 echo "Deploy concluido: https://${DOMAIN} (porta ${WEB_PORT})"
